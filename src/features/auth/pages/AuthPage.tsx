@@ -10,24 +10,6 @@ import { ApiClientError } from "../../../lib/api-error";
 import { useAuth } from "../hooks/useAuth";
 import { register as registerUser } from "../services/auth.service";
 
-/**
- * AuthPage.tsx
- * Plataforma de conexión para buscar/ofrecer habitación.
- *
- * Paleta:
- *  - Panel de marca:      #1F2A2E (verde-pizarra oscuro)
- *  - Fondo / tarjeta:     #FBF9F5 (hueso cálido)
- *  - Acento (único color saturado): #C17A4D (terracota apagada)
- *  - Texto principal:     #1C2321
- *  - Texto secundario:    #74716A
- *  - Borde sutil:         #E7E2D6
- *
- * Tipografía: una sola familia (Sora), distintos pesos para jerarquía.
- * Carga la fuente, por ejemplo en index.html:
- * <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
- * y en tailwind.config.js: fontFamily: { sans: ['Sora', 'sans-serif'] }
- */
-
 type AuthMode = "login" | "register";
 
 interface AuthFormState {
@@ -41,6 +23,22 @@ type AuthFormField = keyof AuthFormState;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_FULL_NAME_LENGTH = 3;
 const MIN_REGISTER_PASSWORD_LENGTH = 8;
+const MAX_BCRYPT_PASSWORD_BYTES = 72;
+
+const PRODUCT_PILLARS = [
+  {
+    title: "Preferencias de convivencia",
+    description: "Define tu presupuesto mensual, zonas en Querétaro y hábitos.",
+  },
+  {
+    title: "Descubrimiento compatible",
+    description: "Explora perfiles reales alineados a tus criterios.",
+  },
+  {
+    title: "Matches recíprocos y chat privado",
+    description: "Conversa en tiempo real únicamente con interés mutuo.",
+  },
+] as const;
 
 const isAuthFormField = (name: string): name is AuthFormField =>
   name === "fullName" || name === "email" || name === "password";
@@ -86,10 +84,8 @@ export default function AuthPage(): ReactElement {
     const trimmedEmail = form.email.trim();
     const trimmedFullName = form.fullName.trim();
 
-    if (isRegister) {
-      if (trimmedFullName.length < MIN_FULL_NAME_LENGTH) {
-        return "El nombre completo debe contener al menos 3 caracteres.";
-      }
+    if (isRegister && trimmedFullName.length < MIN_FULL_NAME_LENGTH) {
+      return "El nombre completo debe contener al menos 3 caracteres.";
     }
 
     if (!EMAIL_REGEX.test(trimmedEmail)) {
@@ -100,8 +96,15 @@ export default function AuthPage(): ReactElement {
       return "La contraseña es obligatoria.";
     }
 
-    if (isRegister && form.password.length < MIN_REGISTER_PASSWORD_LENGTH) {
-      return "La contraseña debe contener al menos 8 caracteres.";
+    if (isRegister) {
+      if (form.password.length < MIN_REGISTER_PASSWORD_LENGTH) {
+        return "La contraseña debe contener al menos 8 caracteres.";
+      }
+
+      const passwordByteLength = new TextEncoder().encode(form.password).length;
+      if (passwordByteLength > MAX_BCRYPT_PASSWORD_BYTES) {
+        return "La contraseña excede la longitud máxima permitida (72 bytes).";
+      }
     }
 
     return null;
@@ -171,61 +174,53 @@ export default function AuthPage(): ReactElement {
     }
   };
 
-  const handleGoogle = (): void => {
-    if (isSubmitting) return;
-    setErrorMessage("El inicio de sesión con Google aún no está disponible.");
-  };
-
   return (
     <div className="min-h-screen w-full flex font-sans bg-[#FBF9F5]">
       {/* Panel de marca — visible desde md hacia arriba */}
       <aside className="hidden md:flex md:w-2/5 lg:w-1/2 bg-[#1F2A2E] text-[#FBF9F5] flex-col justify-between p-10 lg:p-16 relative overflow-hidden">
-        <div className="relative z-10 flex items-center gap-2">
+        <div className="relative z-10 flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-full bg-[#C17A4D]" />
-          <span className="text-lg font-semibold tracking-tight">Aloja</span>
+          <span className="text-lg font-semibold tracking-tight">
+            Roomie-Match
+          </span>
         </div>
 
         <div className="relative z-10 max-w-md">
           <p className="text-3xl lg:text-4xl font-light leading-snug text-[#FBF9F5]/95">
-            Busca una habitación. O comparte la tuya con la persona correcta.
+            Encuentra al roomie compatible para compartir vivienda en Querétaro.
           </p>
-          <p className="mt-4 text-sm text-[#FBF9F5]/55 leading-relaxed">
-            Conecta con personas reales, no solo con anuncios.
+          <p className="mt-4 text-sm text-[#FBF9F5]/65 leading-relaxed">
+            Conecta con personas reales según presupuesto, zonas y hábitos de
+            convivencia.
           </p>
 
-          {/* Mini tarjeta de listado — ancla el diseño en el producto real */}
-          <div className="mt-8 rounded-xl bg-[#FBF9F5] p-3 max-w-xs shadow-xl shadow-black/20">
-            <div className="h-32 rounded-lg bg-[#C17A4D]/25 relative overflow-hidden">
-              <div
-                className="absolute inset-0"
-                style={{
-                  backgroundImage:
-                    "linear-gradient(135deg, rgba(193,122,77,0.35), rgba(31,42,46,0.15))",
-                }}
-              />
-              <span className="absolute top-2 right-2 text-[10px] font-medium bg-[#1F2A2E] text-[#FBF9F5] px-2 py-0.5 rounded-full">
-                Disponible
-              </span>
-            </div>
-            <div className="mt-2.5 flex items-start justify-between gap-2">
-              <div>
-                <p className="text-sm font-medium text-[#1C2321]">
-                  Habitación luminosa
-                </p>
-                <p className="text-xs text-[#74716A]">Condesa, CDMX</p>
-              </div>
-              <p className="text-sm font-semibold text-[#1C2321] whitespace-nowrap">
-                $6,800
-                <span className="text-[10px] font-normal text-[#74716A]">
-                  /mes
-                </span>
-              </p>
-            </div>
-          </div>
+          {/* Tarjeta informativa de funcionalidades reales del producto */}
+          <ul
+            aria-label="Cómo funciona Roomie-Match"
+            className="mt-8 rounded-2xl border border-[#FBF9F5]/12 bg-[#FBF9F5]/6 p-5 space-y-4"
+          >
+            {PRODUCT_PILLARS.map((pillar) => (
+              <li key={pillar.title} className="flex items-start gap-3">
+                <span
+                  aria-hidden="true"
+                  className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#C17A4D]"
+                />
+                <div>
+                  <p className="text-sm font-medium text-[#FBF9F5]">
+                    {pillar.title}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#FBF9F5]/65 leading-relaxed">
+                    {pillar.description}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <div className="relative z-10 text-xs text-[#FBF9F5]/35">
-          © {new Date().getFullYear()} Aloja. Todos los derechos reservados.
+        <div className="relative z-10 text-xs text-[#FBF9F5]/45">
+          © {new Date().getFullYear()} Roomie-Match. Todos los derechos
+          reservados.
         </div>
       </aside>
 
@@ -236,7 +231,7 @@ export default function AuthPage(): ReactElement {
           <div className="flex md:hidden items-center gap-2 mb-10">
             <div className="w-7 h-7 rounded-full bg-[#C17A4D]" />
             <span className="text-base font-semibold tracking-tight text-[#1C2321]">
-              Aloja
+              Roomie-Match
             </span>
           </div>
 
@@ -245,8 +240,8 @@ export default function AuthPage(): ReactElement {
           </h1>
           <p className="mt-1.5 text-sm text-[#74716A]">
             {isRegister
-              ? "Regístrate para buscar habitación o publicar la tuya."
-              : "Ingresa para ver tus conversaciones y búsquedas guardadas."}
+              ? "Regístrate para configurar tu perfil de convivencia."
+              : "Ingresa para revisar tus matches y conversaciones."}
           </p>
 
           {successMessage && (
@@ -274,7 +269,7 @@ export default function AuthPage(): ReactElement {
                   htmlFor="fullName"
                   className="block text-xs font-medium text-[#1C2321] mb-1.5"
                 >
-                  Nombre
+                  Nombre completo
                 </label>
                 <input
                   id="fullName"
@@ -314,23 +309,12 @@ export default function AuthPage(): ReactElement {
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label
-                  htmlFor="password"
-                  className="block text-xs font-medium text-[#1C2321]"
-                >
-                  Contraseña
-                </label>
-                {!isRegister && (
-                  <button
-                    type="button"
-                    disabled={isSubmitting}
-                    className="text-xs text-[#C17A4D] hover:text-[#A6613A] transition disabled:opacity-60"
-                  >
-                    ¿La olvidaste?
-                  </button>
-                )}
-              </div>
+              <label
+                htmlFor="password"
+                className="block text-xs font-medium text-[#1C2321] mb-1.5"
+              >
+                Contraseña
+              </label>
               <div className="relative">
                 <input
                   id="password"
@@ -339,7 +323,7 @@ export default function AuthPage(): ReactElement {
                   value={form.password}
                   onChange={handleChange}
                   placeholder="••••••••"
-                  className="w-full rounded-lg border border-[#E7E2D6] bg-white px-3.5 py-2.5 pr-10 text-sm text-[#1C2321] placeholder:text-[#A8A296] outline-none transition focus:border-[#C17A4D] focus:ring-2 focus:ring-[#C17A4D]/20 disabled:opacity-60"
+                  className="w-full rounded-lg border border-[#E7E2D6] bg-white px-3.5 py-2.5 pr-14 text-sm text-[#1C2321] placeholder:text-[#A8A296] outline-none transition focus:border-[#C17A4D] focus:ring-2 focus:ring-[#C17A4D]/20 disabled:opacity-60"
                   required
                   minLength={
                     isRegister ? MIN_REGISTER_PASSWORD_LENGTH : undefined
@@ -353,7 +337,7 @@ export default function AuthPage(): ReactElement {
                   type="button"
                   onClick={() => setShowPassword((s) => !s)}
                   disabled={isSubmitting}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#74716A] hover:text-[#1C2321] transition disabled:opacity-60"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#74716A] hover:text-[#1C2321] transition focus:outline-none focus:ring-2 focus:ring-[#C17A4D]/30 rounded px-1 disabled:opacity-60"
                   aria-label={
                     showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
                   }
@@ -361,9 +345,13 @@ export default function AuthPage(): ReactElement {
                   {showPassword ? "Ocultar" : "Ver"}
                 </button>
               </div>
+              {isRegister && (
+                <p className="mt-1.5 text-[11px] text-[#74716A]">
+                  Mínimo 8 caracteres.
+                </p>
+              )}
             </div>
 
-            {/* Botón 1: acción primaria (cambia según el modo) */}
             <button
               type="submit"
               disabled={isSubmitting}
@@ -380,31 +368,14 @@ export default function AuthPage(): ReactElement {
             </button>
           </form>
 
-          <div className="my-6 flex items-center gap-3">
-            <div className="h-px flex-1 bg-[#E7E2D6]" />
-            <span className="text-xs text-[#A8A296]">o continúa con</span>
-            <div className="h-px flex-1 bg-[#E7E2D6]" />
-          </div>
-
-          {/* Botón 2: Google, jerarquía secundaria (outline, no relleno) */}
-          <button
-            type="button"
-            onClick={handleGoogle}
-            disabled={isSubmitting}
-            className="w-full flex items-center justify-center gap-2.5 rounded-lg border border-[#E7E2D6] bg-white py-2.5 text-sm font-medium text-[#1C2321] transition hover:border-[#1C2321]/25 hover:bg-[#FBF9F5] focus:outline-none focus:ring-2 focus:ring-[#C17A4D]/30 disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            <GoogleIcon />
-            Iniciar sesión con Google
-          </button>
-
-          {/* Botón 3: alternar entre iniciar sesión / registrarse */}
+          {/* Alternar entre iniciar sesión y registrarse */}
           <p className="mt-8 text-center text-sm text-[#74716A]">
             {isRegister ? "¿Ya tienes una cuenta?" : "¿Aún no tienes cuenta?"}{" "}
             <button
               type="button"
               onClick={handleToggleMode}
               disabled={isSubmitting}
-              className="font-medium text-[#C17A4D] hover:text-[#A6613A] transition disabled:opacity-60"
+              className="font-medium text-[#C17A4D] hover:text-[#A6613A] transition focus:outline-none focus:underline disabled:opacity-60"
             >
               {isRegister ? "Inicia sesión" : "Regístrate"}
             </button>
@@ -412,28 +383,5 @@ export default function AuthPage(): ReactElement {
         </div>
       </main>
     </div>
-  );
-}
-
-function GoogleIcon(): ReactElement {
-  return (
-    <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true">
-      <path
-        fill="#FFC107"
-        d="M43.6 20.5H42V20H24v8h11.3c-1.6 4.6-6 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.6 6 29.6 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-3.5z"
-      />
-      <path
-        fill="#FF3D00"
-        d="M6.3 14.7l6.6 4.8C14.6 15.9 18.9 13 24 13c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.6 6 29.6 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"
-      />
-      <path
-        fill="#4CAF50"
-        d="M24 44c5.5 0 10.5-2.1 14.3-5.6l-6.6-5.6C29.6 34.6 27 35.5 24 35.5c-5.3 0-9.7-3.4-11.3-8.1l-6.6 5.1C9.6 39.6 16.2 44 24 44z"
-      />
-      <path
-        fill="#1976D2"
-        d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4.1 5.4l6.6 5.6C39.9 37 44 31 44 24c0-1.3-.1-2.7-.4-3.5z"
-      />
-    </svg>
   );
 }

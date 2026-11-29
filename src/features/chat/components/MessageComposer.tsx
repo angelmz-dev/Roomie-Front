@@ -99,9 +99,13 @@ export default function MessageComposer({
             }
             className="w-full resize-none rounded-xl border border-[#E7E2D6] bg-[#FBF9F5] px-3.5 py-2.5 text-sm text-[#1C2321] placeholder:text-[#A8A296] outline-none transition focus:border-[#C17A4D] focus:bg-white focus:ring-2 focus:ring-[#C17A4D]/20 disabled:opacity-60"
           />
-          <div className="mt-1 flex items-center justify-between text-[11px] text-[#74716A]">
-            <span>Shift + Enter para salto de línea</span>
-            <span className={remaining < 100 ? "text-[#8C4D27] font-medium" : ""}>
+          <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-[#74716A]">
+            <span className="hidden sm:inline">
+              Shift + Enter para salto de línea
+            </span>
+            <span
+              className={`ml-auto ${remaining < 100 ? "text-[#8C4D27] font-medium" : ""}`}
+            >
               {text.length} / {MAX_CHAT_MESSAGE_LENGTH}
             </span>
           </div>

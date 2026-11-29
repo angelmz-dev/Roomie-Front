@@ -544,40 +544,45 @@ export function useChat(selectedMatchId: string | null): UseChatResult {
       ? historyState.error
       : null);
 
+  const isSelectedHistoryMatched =
+    activeUserId !== null && historyState.matchId === selectedMatchId;
+  const currentMessages = isSelectedHistoryMatched ? historyState.messages : [];
+  const rawHistoryStatus: ChatHistoryStatus = isSelectedHistoryMatched
+    ? historyState.status
+    : selectedMatchId
+      ? "loading"
+      : "idle";
+
+  // Avoid leaving the user stuck on "Cargando historial..." when initial connection fails with no loaded messages
+  const effectiveHistoryStatus: ChatHistoryStatus =
+    selectedMatchId &&
+    rawHistoryStatus === "loading" &&
+    currentMessages.length === 0 &&
+    (connectionStatus === "error" ||
+      (connectionStatus === "reconnecting" && connectionError !== null))
+      ? "error"
+      : rawHistoryStatus;
+
+  const effectiveHistoryError: string | null = isSelectedHistoryMatched
+    ? (historyState.error ??
+      (effectiveHistoryStatus === "error" ? connectionError : null))
+    : effectiveHistoryStatus === "error"
+      ? connectionError
+      : null;
+
   return {
     connectionStatus: activeUserId ? connectionStatus : "disconnected",
     connectionError: activeUserId ? connectionError : null,
     roomAccessError: activeUserId ? effectiveRoomAccessError : null,
-    historyStatus:
-      activeUserId && historyState.matchId === selectedMatchId
-        ? historyState.status
-        : selectedMatchId
-          ? "loading"
-          : "idle",
-    messages:
-      activeUserId && historyState.matchId === selectedMatchId
-        ? historyState.messages
-        : [],
-    hasMore:
-      activeUserId && historyState.matchId === selectedMatchId
-        ? historyState.hasMore
-        : false,
-    historyError:
-      activeUserId && historyState.matchId === selectedMatchId
-        ? historyState.error
-        : null,
-    isLoadingOlder:
-      activeUserId && historyState.matchId === selectedMatchId
-        ? historyState.isLoadingOlder
-        : false,
-    olderError:
-      activeUserId && historyState.matchId === selectedMatchId
-        ? historyState.olderError
-        : null,
-    syncWarning:
-      activeUserId && historyState.matchId === selectedMatchId
-        ? historyState.syncWarning
-        : null,
+    historyStatus: effectiveHistoryStatus,
+    messages: currentMessages,
+    hasMore: isSelectedHistoryMatched ? historyState.hasMore : false,
+    historyError: effectiveHistoryError,
+    isLoadingOlder: isSelectedHistoryMatched
+      ? historyState.isLoadingOlder
+      : false,
+    olderError: isSelectedHistoryMatched ? historyState.olderError : null,
+    syncWarning: isSelectedHistoryMatched ? historyState.syncWarning : null,
     isSending,
     sendFeedback,
     sendMessage,
