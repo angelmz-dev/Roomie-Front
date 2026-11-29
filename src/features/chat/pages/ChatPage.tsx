@@ -61,12 +61,12 @@ export default function ChatPage(): ReactElement {
   const showSidebarOnMobile = selectedMatchId === null;
 
   return (
-    <div className="w-full max-w-5xl h-[calc(100vh-8.5rem)] min-h-[520px] rounded-2xl border border-[#E7E2D6] bg-white shadow-sm overflow-hidden flex">
+    <div className="w-full max-w-5xl h-[calc(100dvh-9.5rem)] md:h-[calc(100dvh-7.5rem)] min-h-0 rounded-2xl border border-[#E7E2D6] bg-white shadow-sm overflow-hidden flex">
       {/* Bandeja lateral de matches */}
       <div
         className={`${
           showSidebarOnMobile ? "flex w-full" : "hidden"
-        } md:flex md:w-80 lg:w-88 shrink-0 flex-col`}
+        } md:flex md:w-80 lg:w-88 shrink-0 flex-col min-h-0`}
       >
         <ConversationList
           status={matchesStatus}
@@ -85,7 +85,7 @@ export default function ChatPage(): ReactElement {
         aria-label="Conversación activa"
         className={`${
           showSidebarOnMobile ? "hidden md:flex" : "flex"
-        } flex-1 min-w-0 flex-col bg-[#FBF9F5]`}
+        } flex-1 min-w-0 min-h-0 flex-col bg-[#FBF9F5]`}
       >
         {!selectedMatchId ? (
           <ChatEmptyState hasMatches={matches.length > 0} />
